@@ -35,6 +35,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libgl1 \
         libglib2.0-0 \
         libgtk-3-0 \
+        libwebkit2gtk-4.1-0 \
         libncurses6 \
         libnss3 \
         libusb-1.0-0 \
@@ -119,7 +120,9 @@ RUN arm-none-eabi-gcc --version \
     && (command -v STM32_Programmer_CLI >/dev/null && STM32_Programmer_CLI --version || echo "STM32_Programmer_CLI: missing") \
     && (command -v STM32CubeProgrammer >/dev/null && echo "STM32CubeProgrammer GUI: present" || echo "STM32CubeProgrammer GUI: missing") \
     && (command -v STM32CubeMX >/dev/null && echo "STM32CubeMX: present" || echo "STM32CubeMX: missing") \
-    && (command -v ST-LINK_gdbserver >/dev/null && echo "ST-LINK_gdbserver: present" || echo "ST-LINK_gdbserver: missing")
+    && (command -v ST-LINK_gdbserver >/dev/null && echo "ST-LINK_gdbserver: present" || echo "ST-LINK_gdbserver: missing") \
+    && (test -x /opt/st/stm32cubeprogrammer/bin/STM32CubeProgrammer && echo "Programmer GUI binary: OK" || echo "Programmer GUI binary: MISSING") \
+    && (ldconfig -p | grep -q libwebkit2gtk-4.1 && echo "libwebkit2gtk-4.1: OK" || echo "libwebkit2gtk-4.1: missing")
 
 WORKDIR /workspaces
 USER ${USERNAME}

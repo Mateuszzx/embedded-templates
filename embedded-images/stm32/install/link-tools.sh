@@ -75,7 +75,7 @@ EOF
 fi
 
 # ---- STM32CubeMX2 ----
-# Installer (always present if zip was provided at build time)
+# ST: no silent install on Linux. Classic CubeMX is the supported in-image tool.
 cat > /usr/local/bin/cubemx2-install <<'EOF'
 #!/bin/bash
 set -e
@@ -84,35 +84,40 @@ if [ -z "$INST" ]; then
   echo "CubeMX2 installer not found under /opt/st/installers" >&2
   exit 1
 fi
-echo "Launching CubeMX2 installer (needs DISPLAY)…"
+if ! ldconfig -p 2>/dev/null | grep -q libwebkit2gtk-4.1.so.0; then
+  echo "Missing libwebkit2gtk-4.1 — rebuild the stm32 image (package libwebkit2gtk-4.1-0)." >&2
+  exit 1
+fi
+echo "CubeMX2 has no silent installer (ST limitation). Launching GUI installer…"
+echo "Prefer classic CubeMX in this image:  cubemx"
+echo "Needs DISPLAY / xhost."
 exec "$INST" "$@"
 EOF
 chmod +x /usr/local/bin/cubemx2-install
 ln -sf /usr/local/bin/cubemx2-install /usr/local/bin/stm32cubemx2-installer
 
-# Launcher: prefer an already-installed CubeMX2 binary; else point to installer
 cat > /usr/local/bin/cubemx2 <<'EOF'
 #!/bin/bash
 set -e
-# Common install locations after interactive CubeMX2 setup
 for c in \
   /opt/st/stm32cubemx2/stm32cubemx2 \
-  /opt/st/stm32cubemx2/STM32CubeMX2 \
-  /usr/local/bin/stm32cubemx2 \
-  /home/dev/.local/share/stm32cubemx2/stm32cubemx2 \
-  /home/dev/STM32CubeMX2/stm32cubemx2
+  /home/dev/.local/share/STMicroelectronics/STM32CubeMX2*/stm32cubemx2* \
+  /home/dev/.local/share/stm32cubemx2/stm32cubemx2
 do
-  if [ -x "$c" ]; then
-    exec "$c" "$@"
-  fi
+  # shellcheck disable=SC2086
+  for match in $c; do
+    if [ -x "$match" ]; then
+      exec "$match" "$@"
+    fi
+  done
 done
-FOUND=$(find /opt/st /home/dev /usr/local -type f \( -iname 'stm32cubemx2' -o -iname 'STM32CubeMX2' \) 2>/dev/null | head -1 || true)
+FOUND=$(find /opt/st /home/dev -type f \( -iname 'stm32cubemx2' -o -iname 'STM32CubeMX2' \) 2>/dev/null | head -1 || true)
 if [ -n "$FOUND" ]; then
   exec "$FOUND" "$@"
 fi
-echo "CubeMX2 is not installed yet." >&2
-echo "Run:  cubemx2-install   (GUI installer, needs DISPLAY / xhost)" >&2
-echo "After install, cubemx2 will launch the app." >&2
+echo "CubeMX2 is not installed (ST has no silent Linux installer for Docker builds)." >&2
+echo "Use classic CubeMX:  cubemx" >&2
+echo "Or run with a display:  cubemx2-install" >&2
 exit 1
 EOF
 chmod +x /usr/local/bin/cubemx2

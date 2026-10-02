@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- STM32CubeProgrammer 2.x unattended install — pass ABSOLUTE path to installer. -->
+<!-- STM32CubeProgrammer 2.23 IzPack auto-install (panel IDs from installer panelsOrder). -->
 <AutomatedInstallation langpack="eng">
-  <com.st.microxplorer.install.HTMLHelloPanel id="readme"/>
-  <com.st.microxplorer.install.LicensePanel id="licence.panel"/>
-  <com.st.microxplorer.install.TargetPanel id="target.panel">
+  <com.st.CustomPanels.CheckedHelloPorgrammerPanel id="Hello.panel"/>
+  <com.izforge.izpack.panels.info.InfoPanel id="Info.panel"/>
+  <com.izforge.izpack.panels.licence.LicencePanel id="Licence.panel"/>
+  <com.st.CustomPanels.TargetProgrammerPanel id="target.panel">
     <installpath>/opt/st/stm32cubeprogrammer</installpath>
-  </com.st.microxplorer.install.TargetPanel>
-  <com.st.microxplorer.install.ShortcutPanel id="shortcut.panel"/>
-  <com.st.microxplorer.install.InstallPanel id="install.panel"/>
-  <com.st.microxplorer.install.FinishPanel id="finish.panel"/>
+  </com.st.CustomPanels.TargetProgrammerPanel>
+  <com.st.CustomPanels.AnalyticsPanel id="analytics.panel"/>
+  <com.st.CustomPanels.PacksProgrammerPanel id="Packs.panel"/>
+  <com.izforge.izpack.panels.install.InstallPanel id="Install.panel"/>
+  <com.izforge.izpack.panels.shortcut.ShortcutPanel id="Shortcut.panel"/>
+  <com.st.CustomPanels.FinishProgrammerPanel id="finish.panel"/>
 </AutomatedInstallation>
