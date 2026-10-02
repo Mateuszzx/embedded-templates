@@ -1,0 +1,22 @@
+# Place ST Linux installers here (NOT committed — see .gitignore).
+#
+# Required for a full GUI/CLI image:
+#   stm32cubeclt_*-Lin-Deb-x86_64.sh.zip
+#   SetupSTM32CubeMX-*-Lin-x86_64.zip
+#   SetupSTM32CubeProgrammer_linux_64.zip
+#
+# Optional:
+#   stm32cubemx2-*-X64-Linux-installer
+#   (no silent install — copied into the image; run `stm32cubemx2-installer` with DISPLAY)
+#
+# Build (from embedded-images/):
+#   docker build -t ghcr.io/YOUR_USER/stm32-workspace:0.1.0 stm32
+#   docker push ghcr.io/YOUR_USER/stm32-workspace:0.1.0
+#
+# GUI on Linux host after pull:
+#   xhost +local:docker
+#   # template compose already forwards DISPLAY and /tmp/.X11-unix
+*
+!.gitignore
+!.gitkeep
+!README.md

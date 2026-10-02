@@ -23,6 +23,20 @@ template-*/docker-compose.yml    ← build overlay, tag :local
 | [`embedded-images/`](embedded-images/) | Full images + CI → GHCR (**source of truth**) |
 | [`template-*`](template-stm32/) | Project skeleton + thin `Dockerfile` + DevContainer |
 
+## Build & push images (root Makefile)
+
+```bash
+cp .env.example .env          # GITHUB_USER=Mateuszzx already set in example
+make stm32                    # build ghcr.io/$GITHUB_USER/stm32-workspace:0.1.0
+make push-stm32               # needs: make login  (PAT with write:packages)
+make build-all                # all stacks
+make sync-org                 # replace ORG → your user in template-* files
+```
+
+Or: `make build STACK=esp32` / `make release STACK=pico` (build+push).
+
+STM32 needs the ST installer zips under `embedded-images/stm32/cubeclt_download/` first.
+
 ## Rapid changes (install something extra)
 
 Do **not** fork the whole STM32/ESP/Zephyr Dockerfile into the project.

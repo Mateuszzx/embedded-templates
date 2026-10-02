@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Generated-style auto-install for STM32CubeMX 6.x (pass ABSOLUTE path to installer). -->
+<AutomatedInstallation langpack="eng">
+  <com.st.microxplorer.install.MXHTMLHelloPanel id="readme"/>
+  <com.st.microxplorer.install.MXLicensePanel id="licence.panel"/>
+  <com.st.microxplorer.install.MXTargetPanel id="target.panel">
+    <installpath>/opt/st/stm32cubemx</installpath>
+  </com.st.microxplorer.install.MXTargetPanel>
+  <com.st.microxplorer.install.MXShortcutPanel id="shortcut.panel"/>
+  <com.st.microxplorer.install.MXInstallPanel id="install.panel"/>
+  <com.st.microxplorer.install.MXFinishPanel id="finish.panel"/>
+</AutomatedInstallation>
