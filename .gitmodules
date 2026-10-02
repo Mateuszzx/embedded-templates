@@ -1,0 +1,15 @@
+[submodule "template-esp32"]
+	path = template-esp32
+	url = git@github.com:Mateuszzx/template-esp32.git
+[submodule "template-stm32"]
+	path = template-stm32
+	url = git@github.com:Mateuszzx/template-stm32.git
+[submodule "template-zephyr"]
+	path = template-zephyr
+	url = git@github.com:Mateuszzx/template-zephyr.git
+[submodule "template-pico"]
+	path = template-pico
+	url = git@github.com:Mateuszzx/template-pico.git
+[submodule "template-yocto"]
+	path = template-yocto
+	url = git@github.com:Mateuszzx/template-yocto.git
