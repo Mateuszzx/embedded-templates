@@ -36,6 +36,7 @@ image_ref  = $(REGISTRY)/$(GITHUB_USER)/$(call image_name,$1):$(IMAGE_VERSION)
 .PHONY: help check-user login build build-all push push-all sync-org \
         base stm32 esp32 pico zephyr yocto \
         push-base push-stm32 push-esp32 push-pico push-zephyr push-yocto \
+        prune images-df \
         $(addprefix build-,$(STACKS)) $(addprefix push-,$(STACKS))
 
 help:
@@ -48,8 +49,11 @@ help:
 	@echo "  make push-all"
 	@echo "  make login                  # docker login to $(REGISTRY)"
 	@echo "  make sync-org               # ORG → $(GITHUB_USER) in template-*"
+	@echo "  make images-df              # list factory/overlays + disk use"
+	@echo "  make prune                  # remove dangling images only (safe)"
 	@echo ""
 	@echo "Config: .env  (from .env.example)"
+	@echo "Cleanup guide: README.md → Disk cleanup"
 
 check-user:
 	@if [ -z "$(GITHUB_USER)" ] || [ "$(GITHUB_USER)" = "YOUR_GITHUB_USER" ] || [ "$(GITHUB_USER)" = "ORG" ]; then \
@@ -58,15 +62,28 @@ check-user:
 
 login: check-user
 	@echo "Logging into $(REGISTRY) as $(GITHUB_USER)…"
-	@echo "Use a PAT with write:packages (and read:packages)."
-	docker login $(REGISTRY) -u $(GITHUB_USER)
+	@if [ -n "$${GHCR_TOKEN:-$${GITHUB_TOKEN:-}}" ]; then \
+		echo "$${GHCR_TOKEN:-$$GITHUB_TOKEN}" | docker login $(REGISTRY) -u $(GITHUB_USER) --password-stdin; \
+	else \
+		echo ""; \
+		echo "Password prompt = Personal Access Token, NOT your GitHub password."; \
+		echo "Create at: https://github.com/settings/tokens"; \
+		echo "  Classic PAT scopes: write:packages, read:packages, (repo if private)"; \
+		echo "Or put GHCR_TOKEN=ghp_… in .env and re-run: make login"; \
+		echo ""; \
+		docker login $(REGISTRY) -u $(GITHUB_USER); \
+	fi
 
 # Generic: make build STACK=stm32
 build: check-user
 	@test -n "$(STACK)" || (echo "Usage: make build STACK=stm32"; exit 1)
 	@test -d "$(IMAGES_DIR)/$(STACK)" || (echo "Unknown stack: $(STACK)"; exit 1)
 	@echo "Building $(call image_ref,$(STACK))"
-	docker build -t "$(call image_ref,$(STACK))" -t "$(REGISTRY)/$(GITHUB_USER)/$(call image_name,$(STACK)):latest" "$(IMAGES_DIR)/$(STACK)"
+	docker build \
+		--build-context common="$(IMAGES_DIR)/common" \
+		-t "$(call image_ref,$(STACK))" \
+		-t "$(REGISTRY)/$(GITHUB_USER)/$(call image_name,$(STACK)):latest" \
+		"$(IMAGES_DIR)/$(STACK)"
 
 # Shortcuts: make stm32
 base stm32 esp32 pico zephyr yocto:
@@ -104,3 +121,19 @@ sync-org: check-user
 			echo "  updated $$f"; \
 		done
 	@echo "Done. Commit changes inside each template submodule if needed."
+
+# Safe: dangling layers only. Does not remove tagged factory images or overlays still referenced.
+prune:
+	@echo "Pruning dangling images…"
+	docker image prune -f
+	@echo "Done. For project overlays / factory images see README.md → Disk cleanup."
+
+images-df:
+	@echo "=== Factory images ($(REGISTRY)/$(GITHUB_USER)/) ==="
+	@docker images "$(REGISTRY)/$(GITHUB_USER)/*" || true
+	@echo ""
+	@echo "=== Local overlays (*-overlay) ==="
+	@docker images --format 'table {{.Repository}}\t{{.Tag}}\t{{.ID}}\t{{.Size}}' | \
+		awk 'NR==1 || /overlay/' || true
+	@echo ""
+	@docker system df

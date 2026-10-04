@@ -3,7 +3,8 @@
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
-    LANG=C.UTF-8
+    LANG=C.UTF-8 \
+    USERNAME=dev
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential \
@@ -22,6 +23,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         usbutils \
         wget \
         xz-utils \
+        zsh \
+        zsh-autosuggestions \
+        zsh-syntax-highlighting \
+        fzf \
+        ranger \
+        tio \
+        btop \
+        less \
+        nano \
     && rm -rf /var/lib/apt/lists/*
 
 # Install uv (isolated prototyping Python; do not use for toolchain envs)
@@ -33,10 +43,15 @@ ARG USERNAME=dev
 ARG USER_UID=1000
 ARG USER_GID=1000
 
-RUN groupadd --gid ${USER_GID} ${USERNAME} \
-    && useradd --uid ${USER_UID} --gid ${USER_GID} -m ${USERNAME} \
-    && echo "${USERNAME} ALL=(root) NOPASSWD:ALL" > /etc/sudoers.d/${USERNAME} \
-    && chmod 0440 /etc/sudoers.d/${USERNAME}
+ENV USERNAME=${USERNAME} \
+    USER_UID=${USER_UID} \
+    USER_GID=${USER_GID}
 
-WORKDIR /workspaces
+COPY --from=common setup-user.sh /opt/base-install-scripts/setup-user.sh
+COPY --from=common setup-shell.sh /opt/base-install-scripts/setup-shell.sh
+RUN chmod +x /opt/base-install-scripts/*.sh \
+    && /opt/base-install-scripts/setup-user.sh \
+    && WORKSPACE_LABEL=Base /opt/base-install-scripts/setup-shell.sh
+
+WORKDIR /home/dev
 USER ${USERNAME}

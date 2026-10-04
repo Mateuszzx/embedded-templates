@@ -1,99 +1,169 @@
 # Embedded Docker Templates (Polyrepo)
 
-**One place for heavy Dockerfiles** (`embedded-images` → GHCR).  
-**Templates** only pull that base and may add a **thin overlay** for quick extras.
+Heavy toolchains live in **`embedded-images/`** and are published to **GHCR**.  
+Each **`template-*`** is a project skeleton that **pulls** that image (tag `latest` by default) and may add a thin overlay.
 
-## Layout (no duplicated toolchains)
+## Architecture
 
 ```text
-embedded-images/*/Dockerfile     ← canonical (ARM GCC, IDF, Zephyr, … + uv)
+embedded-images/*/Dockerfile     ← canonical toolchains (+ uv)
         │
-        │  CI push
+        │  make stm32 && make push-stm32
         ▼
-ghcr.io/<you>/*-workspace:0.1.0
+ghcr.io/<you>/stm32-workspace:0.1.1
+ghcr.io/<you>/stm32-workspace:latest
         │
-        │  FROM + optional apt layer
+        │  FROM + optional apt overlay
         ▼
-template-*/Dockerfile            ← thin overlay only
-template-*/docker-compose.yml    ← build overlay, tag :local
+template-*/Dockerfile            ← thin overlay
+template-*/docker-compose.yml    ← pull :latest, build overlay, run
 ```
 
-| Folder | Role |
-|--------|------|
-| [`embedded-images/`](embedded-images/) | Full images + CI → GHCR (**source of truth**) |
-| [`template-*`](template-stm32/) | Project skeleton + thin `Dockerfile` + DevContainer |
+| Path | Role |
+|------|------|
+| [`embedded-images/`](embedded-images/) | Image factory (source of truth) → GHCR |
+| [`template-stm32/`](template-stm32/) … | Project templates (Dev Container / Compose / Makefile) |
+| Root [`Makefile`](Makefile) + [`.env`](.env.example) | Build / push / login |
 
-## Build & push images (root Makefile)
+## Factory: build & push
 
 ```bash
-cp .env.example .env          # GITHUB_USER=Mateuszzx already set in example
-make stm32                    # build ghcr.io/$GITHUB_USER/stm32-workspace:0.1.0
-make push-stm32               # needs: make login  (PAT with write:packages)
-make build-all                # all stacks
-make sync-org                 # replace ORG → your user in template-* files
+cp .env.example .env          # set GITHUB_USER, IMAGE_VERSION
+make login                    # PAT: write:packages + read:packages
+make stm32                    # builds :$IMAGE_VERSION and :latest locally
+make push-stm32               # publish both tags to GHCR
 ```
 
-Or: `make build STACK=esp32` / `make release STACK=pico` (build+push).
+Other stacks: `make esp32` / `make zephyr` / `make build-all` / `make push-all`.
 
-STM32 needs the ST installer zips under `embedded-images/stm32/cubeclt_download/` first.
+**STM32** needs ST installer archives under  
+`embedded-images/stm32/cubeclt_download/` (see that folder’s `.gitignore` / README).  
+Without them you still get OpenOCD + apt ARM GCC; with them you get CubeCLT, CubeMX, CubeProgrammer GUI, etc.
 
-## Rapid changes (install something extra)
+Set GHCR package visibility to **Public** (easiest), or `make login` for private pulls.  
+Local factory builds (`make esp32`, etc.) are preferred by default — `make up` does **not** auto-pull (that can overwrite a fresh local image with a stale GHCR tag). Refresh explicitly with `PULL=1 make up` after a good `make push-*`.
 
-Do **not** fork the whole STM32/ESP/Zephyr Dockerfile into the project.
+Overlay containers are tagged `<project>-overlay:local` so they never clobber `ghcr.io/.../…-workspace:latest`.
 
-1. Open the template’s thin [`Dockerfile`](template-stm32/Dockerfile).
-2. Uncomment the `RUN apt-get install …` block (or add packages).
-3. `make rebuild` or VS Code **Rebuild Container**.
-
-Docker reuses the cached GHCR base; only the small overlay layer rebuilds (seconds–minutes, not a full toolchain rebuild).
-
-Even faster one-offs (no image rebuild):
+## Template: day-to-day use
 
 ```bash
-# inside the running container
+cd template-stm32          # or a repo created from the GitHub template
+xhost +local:docker        # GUI apps (CubeMX, Programmer)
+make up                    # pull :latest, build thin overlay, start
+make shell                 # zsh in /home/dev/<folder-name>
+# or: Dev Containers → Reopen in Container
+```
+
+Pin a version: `STM32_IMAGE_TAG=0.1.1 make up`.
+
+Project / container name = **directory name** that contains `docker-compose.yml`  
+(e.g. `template-stm32` → `template-stm32-env`). Paths: STM32/ESP32/Pico/Zephyr `/home/dev/<name>`; Yocto `/workdir/<name>`.
+
+## Rapid extras (without rebuilding the heavy image)
+
+1. Edit the template’s thin [`Dockerfile`](template-stm32/Dockerfile) (`RUN apt-get install …`).
+2. `make rebuild` or **Dev Containers: Rebuild Container**.
+
+Only the overlay layer rebuilds; the multi-GB base stays cached from GHCR.
+
+One-off inside a running container (lost on recreate):
+
+```bash
 sudo apt-get update && sudo apt-get install -y htop
-# lost when the container is recreated — promote into the overlay Dockerfile if you need it permanently
 ```
 
-Shared toolchain upgrades (new IDF / Zephyr SDK): edit **`embedded-images`**, bump `IMAGE_VERSION`, push CI, then bump `0.1.0` → `0.2.0` in each template’s `BASE_IMAGE` / compose args.
+Toolchain upgrades: change **`embedded-images`**, bump `IMAGE_VERSION`, `make push-*`, templates keep pulling `:latest` (or bump a pin).
 
-## Publish vs local build
+## Students / “Use this template”
 
-Publish the **factory** images. Students pull the base once. Overlays stay tiny. That is the intended default.
-
-## Replace `ORG`
-
-In every `template-*/Dockerfile` and `docker-compose.yml`, replace `ORG` with your GitHub **username** (or org).
-
-## Deploy checklist
-
-1. Push [`embedded-images/`](embedded-images/) under your user → Actions builds GHCR packages.
-2. Set package visibility (Public is easiest for pulls).
-3. Push each `template-*`, enable **Template repository**.
-4. Students: **Use this template** → Reopen in Container (pulls base, builds thin overlay).
-
-### Private packages
-
-```bash
-echo $GITHUB_TOKEN | docker login ghcr.io -u YOUR_USER --password-stdin
-```
-
-Token needs `read:packages`.
-
-## uv prototyping (already in factory images)
-
-```bash
-uv venv
-uv add pyserial matplotlib jupyter
-uv run python scripts/plot.py
-```
-
-Do not `pip install` into ESP-IDF / Zephyr west / BitBake Python.
+1. Factory images are on GHCR (public or they can `docker login`).
+2. Enable **Template repository** on each `template-*`.
+3. **Use this template** → `make up` / Reopen in Container.
 
 ## USB / WSL2
 
-Compose is privileged and mounts `/dev/bus/usb`. On WSL2 use [usbipd-win](https://github.com/dorssel/usbipd-win) to attach the device before opening the container.
+Compose is privileged and bind-mounts `/dev` so ST-LINK hotplug works.  
+On WSL2, attach the device with [usbipd-win](https://github.com/dorssel/usbipd-win) before flashing.
 
-## Yocto
+## uv
 
-Large disk; Compose volumes for downloads/sstate — see [`template-yocto/README.md`](template-yocto/README.md).
+Images include **uv**. Prefer `uv add` / `uv run` for host-side scripts — not `pip` into ESP-IDF / west / BitBake Pythons.
+
+## Disk cleanup
+
+Toolchains and overlays are multi‑GB. Prefer the **safest** step that frees what you need; avoid `docker system prune -a` unless you intend to drop all unused images (including factory bases).
+
+### What takes space
+
+| Kind | Example | Typical size |
+|------|---------|--------------|
+| Factory image | `ghcr.io/<you>/zephyr-workspace:latest` | multi‑GB |
+| Thin overlay | `template-zephyr-overlay:local` | small (MB) |
+| Named volumes | `…_cursor-server`, `…_vscode-server` | IDE caches |
+| West / Yocto trees | `template-zephyr/zephyr`, `modules/`, Yocto `tmp/` | multi‑GB on disk (not Docker) |
+
+Check usage:
+
+```bash
+make images-df          # from Project_Templates/
+docker system df
+docker images
+docker volume ls
+```
+
+### Per project (safe ladder)
+
+From a `template-*` directory:
+
+| Step | Command | Removes |
+|------|---------|---------|
+| 1 | `make down` | running container only |
+| 2 | `make wipe` | container + this project’s `*-overlay:local` |
+| 3 | `make wipe-volumes` | same as wipe **plus** IDE volumes for this compose project |
+| 4 | `make clean` | local build artifacts (`build/`, etc.) |
+
+Factory images (`ghcr.io/…/*-workspace`) stay until you remove them explicitly (next section).
+
+Zephyr west clones (outside Docker):
+
+```bash
+# inside template-zephyr/ — only if you no longer need that checkout
+rm -rf .west zephyr modules bootloader build
+```
+
+### Unused factory / dangling images
+
+```bash
+make prune              # dangling layers only (safe)
+# remove one unused stack you no longer need:
+docker rmi ghcr.io/$GITHUB_USER/pico-workspace:latest
+docker rmi ghcr.io/$GITHUB_USER/pico-workspace:0.1.1   # if you tagged a version
+```
+
+Broader Docker cleanup (read carefully):
+
+```bash
+docker image prune -a   # ALL images not used by a container — drops idle factory bases too
+docker volume prune     # unused volumes (can wipe IDE caches for stopped projects)
+docker system prune     # stopped containers, networks, dangling images (not -a)
+```
+
+**Do not** run `docker system prune -a --volumes` unless you mean to wipe unused images **and** volumes.
+
+### After deleting a whole project folder
+
+If you removed the directory but left Docker objects:
+
+```bash
+docker rm -f <project>-env 2>/dev/null || true
+docker rmi <project>-overlay:local 2>/dev/null || true
+docker volume ls | grep <project>    # then: docker volume rm …
+make prune
+```
+
+## Per-template docs
+
+- [STM32](template-stm32/README.md) — CubeMX CMake layout, Programmer, OpenOCD  
+- [ESP32](template-esp32/README.md) · [Pico](template-pico/README.md) · [Zephyr](template-zephyr/README.md) · [Yocto](template-yocto/README.md)  
+- [Image factory](embedded-images/README.md)

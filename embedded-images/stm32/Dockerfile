@@ -87,6 +87,7 @@ RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
     && uv --version
 
 COPY install/ /opt/st-install-scripts/
+COPY --from=common setup-shell.sh /opt/st-install-scripts/setup-shell.sh
 RUN chmod +x /opt/st-install-scripts/*.sh \
     && printf '%s\n' '#!/bin/sh' 'exit 0' > /usr/local/bin/net \
     && chmod +x /usr/local/bin/net
@@ -110,7 +111,7 @@ ENV USERNAME=${USERNAME} \
     USER_GID=${USER_GID}
 
 RUN /opt/st-install-scripts/setup-user.sh
-RUN /opt/st-install-scripts/setup-shell.sh
+RUN WORKSPACE_LABEL=STM32 /opt/st-install-scripts/setup-shell.sh
 
 # Smoke checks as root (tools on PATH); switch user last
 RUN arm-none-eabi-gcc --version \

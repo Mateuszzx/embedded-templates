@@ -1,8 +1,7 @@
 # Canonical toolchain image — published to GHCR by this repo's CI.
 # Templates use a thin overlay Dockerfile FROM this image.
-
 #
-# Pico SDK workspace + uv for Python prototyping.
+# Pico SDK workspace + uv + shared zsh/fzf UX (same as STM32).
 # Prototyping:  uv venv && uv add pyserial matplotlib && uv run …
 # Never pip-install into the system/toolchain Python.
 
@@ -36,6 +35,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         gcc-arm-none-eabi \
         binutils-arm-none-eabi \
         libnewlib-arm-none-eabi \
+        libstdc++-arm-none-eabi-newlib \
+        libstdc++-arm-none-eabi-dev \
+        zsh \
+        zsh-autosuggestions \
+        zsh-syntax-highlighting \
+        fzf \
+        ranger \
+        tio \
+        btop \
+        less \
+        nano \
     && rm -rf /var/lib/apt/lists/*
 
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
@@ -57,13 +67,17 @@ ARG USERNAME=dev
 ARG USER_UID=1000
 ARG USER_GID=1000
 
-RUN groupadd --gid ${USER_GID} ${USERNAME} \
-    && useradd --uid ${USER_UID} --gid ${USER_GID} -m ${USERNAME} \
-    && echo "${USERNAME} ALL=(root) NOPASSWD:ALL" > /etc/sudoers.d/${USERNAME} \
-    && chmod 0440 /etc/sudoers.d/${USERNAME} \
-    && chown -R ${USERNAME}:${USERNAME} ${PICO_SDK_PATH}
+ENV USERNAME=${USERNAME} \
+    USER_UID=${USER_UID} \
+    USER_GID=${USER_GID}
 
-WORKDIR /workspaces
+COPY --from=common setup-user.sh /opt/pico-install-scripts/setup-user.sh
+COPY --from=common setup-shell.sh /opt/pico-install-scripts/setup-shell.sh
+RUN chmod +x /opt/pico-install-scripts/*.sh \
+    && EXTRA_CHOWN="${PICO_SDK_PATH}" /opt/pico-install-scripts/setup-user.sh \
+    && WORKSPACE_LABEL=Pico /opt/pico-install-scripts/setup-shell.sh
+
+WORKDIR /home/dev
 USER ${USERNAME}
 
 RUN arm-none-eabi-gcc --version && cmake --version && uv --version
