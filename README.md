@@ -100,8 +100,8 @@ Toolchains and overlays are multi‑GB. Prefer the **safest** step that frees wh
 |------|---------|--------------|
 | Factory image | `ghcr.io/<you>/zephyr-workspace:latest` | multi‑GB |
 | Thin overlay | `template-zephyr-overlay:local` | small (MB) |
-| Named volumes | `…_cursor-server`, `…_vscode-server` | IDE caches |
-| West / Yocto trees | `template-zephyr/zephyr`, `modules/`, Yocto `tmp/` | multi‑GB on disk (not Docker) |
+| Named volumes | `…_cursor-server`, Yocto `…_yocto-downloads` / `…_yocto-sstate` | IDE / download caches |
+| West / Yocto trees | `template-zephyr/zephyr`, `modules/`, `bitbake-builds/*/build/tmp` | multi‑GB on disk (not Docker) |
 
 Check usage:
 
@@ -130,6 +130,15 @@ Zephyr west clones (outside Docker):
 ```bash
 # inside template-zephyr/ — only if you no longer need that checkout
 rm -rf .west zephyr modules bootloader build
+```
+
+Yocto Wrynose checkout (outside Docker image):
+
+```bash
+# inside template-yocto/
+make clean          # build/tmp only
+make distclean      # bitbake/ + bitbake-builds/ (re-run make init after)
+make wipe-volumes   # also drop downloads + sstate Docker volumes
 ```
 
 ### Unused factory / dangling images
