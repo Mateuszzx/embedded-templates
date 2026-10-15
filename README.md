@@ -38,7 +38,7 @@ Other stacks: `make esp32` / `make zephyr` / `make build-all` / `make push-all`.
 
 **STM32** needs ST installer archives under  
 `embedded-images/stm32/cubeclt_download/` (see that folder’s `.gitignore` / README).  
-Without them you still get OpenOCD + apt ARM GCC; with them you get CubeCLT, CubeMX, CubeProgrammer GUI, etc.
+Without them you still get OpenOCD + apt ARM GCC; with them you get CubeCLT, CubeProgrammer GUI, etc.
 
 Set GHCR package visibility to **Public** (easiest), or `make login` for private pulls.  
 Local factory builds (`make esp32`, etc.) are preferred by default — `make up` does **not** auto-pull (that can overwrite a fresh local image with a stale GHCR tag). Refresh explicitly with `PULL=1 make up` after a good `make push-*`.
@@ -49,7 +49,7 @@ Overlay containers are tagged `<project>-overlay:local` so they never clobber `g
 
 ```bash
 cd template-stm32          # or a repo created from the GitHub template
-xhost +local:docker        # GUI apps (CubeMX, Programmer)
+xhost +local:docker        # GUI apps (CubeProgrammer)
 make up                    # pull :latest, build thin overlay, start
 make shell                 # zsh in /home/dev/<folder-name>
 # or: Dev Containers → Reopen in Container
@@ -173,6 +173,6 @@ make prune
 
 ## Per-template docs
 
-- [STM32](template-stm32/README.md) — CubeMX CMake layout, Programmer, OpenOCD  
+- [STM32](template-stm32/README.md) — CubeProgrammer, OpenOCD  
 - [ESP32](template-esp32/README.md) · [Pico](template-pico/README.md) · [Zephyr](template-zephyr/README.md) · [Yocto](template-yocto/README.md)  
 - [Image factory](embedded-images/README.md)

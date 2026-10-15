@@ -22,9 +22,7 @@ Place (gitignored) before `make stm32`:
 | File | Provides |
 |------|----------|
 | `stm32cubeclt_*-Lin-Deb-x86_64.sh.zip` | CubeCLT (CLI Programmer, GDB server, GNU tools, …) |
-| `SetupSTM32CubeMX-*-Lin-x86_64.zip` | Classic CubeMX (silent install) |
 | `SetupSTM32CubeProgrammer_linux_64.zip` | Programmer **GUI** (silent install) |
-| `stm32cubemx2-*-X64-Linux-installer` | CubeMX2 binary only — **no silent install** (optional) |
 
 Without the zips, the image still builds (OpenOCD + apt `gcc-arm-none-eabi`).
 

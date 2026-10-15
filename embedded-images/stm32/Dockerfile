@@ -2,9 +2,7 @@
 #
 # Installers under cubeclt_download/ (local build; not committed):
 #   stm32cubeclt_*-Lin-Deb-x86_64.sh.zip
-#   SetupSTM32CubeMX-*-Lin-x86_64.zip
 #   SetupSTM32CubeProgrammer_linux_64.zip
-#   stm32cubemx2-*-X64-Linux-installer   (optional)
 #
 # GUI: forward DISPLAY via template docker-compose.
 
@@ -16,7 +14,6 @@ ENV DEBIAN_FRONTEND=noninteractive \
     UV_SYSTEM_PYTHON=0 \
     LICENSE_ALREADY_ACCEPTED=1 \
     STM32CUBECLT_PATH=/opt/st/stm32cubeclt \
-    STM32CUBEMX_PATH=/opt/st/stm32cubemx \
     STM32CUBEPROG_PATH=/opt/st/stm32cubeprogrammer
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -35,7 +32,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libgl1 \
         libglib2.0-0 \
         libgtk-3-0 \
-        libwebkit2gtk-4.1-0 \
         libncurses6 \
         libnss3 \
         libusb-1.0-0 \
@@ -95,12 +91,11 @@ RUN chmod +x /opt/st-install-scripts/*.sh \
 COPY cubeclt_download/ /tmp/st-installers/
 
 RUN /opt/st-install-scripts/install-cubeclt.sh
-RUN /opt/st-install-scripts/install-cubemx.sh
 RUN /opt/st-install-scripts/install-programmer.sh
-RUN /opt/st-install-scripts/install-cubemx2.sh
-RUN /opt/st-install-scripts/link-tools.sh
+RUN /opt/st-install-scripts/link-tools.sh \
+    && rm -rf /tmp/st-installers
 
-ENV PATH="/opt/st/stm32cubeclt/GNU-tools-for-STM32/bin:/opt/st/stm32cubeclt/STM32CubeProgrammer/bin:/opt/st/stm32cubeclt/STLink-gdb-server/bin:/opt/st/stm32cubeprogrammer/bin:/opt/st/stm32cubemx:${PATH}"
+ENV PATH="/opt/st/stm32cubeclt/GNU-tools-for-STM32/bin:/opt/st/stm32cubeclt/STM32CubeProgrammer/bin:/opt/st/stm32cubeclt/STLink-gdb-server/bin:/opt/st/stm32cubeprogrammer/bin:${PATH}"
 
 ARG USERNAME=dev
 ARG USER_UID=1000
@@ -120,10 +115,8 @@ RUN arm-none-eabi-gcc --version \
     && uv --version \
     && (command -v STM32_Programmer_CLI >/dev/null && STM32_Programmer_CLI --version || echo "STM32_Programmer_CLI: missing") \
     && (command -v STM32CubeProgrammer >/dev/null && echo "STM32CubeProgrammer GUI: present" || echo "STM32CubeProgrammer GUI: missing") \
-    && (command -v STM32CubeMX >/dev/null && echo "STM32CubeMX: present" || echo "STM32CubeMX: missing") \
     && (command -v ST-LINK_gdbserver >/dev/null && echo "ST-LINK_gdbserver: present" || echo "ST-LINK_gdbserver: missing") \
-    && (test -x /opt/st/stm32cubeprogrammer/bin/STM32CubeProgrammer && echo "Programmer GUI binary: OK" || echo "Programmer GUI binary: MISSING") \
-    && (ldconfig -p | grep -q libwebkit2gtk-4.1 && echo "libwebkit2gtk-4.1: OK" || echo "libwebkit2gtk-4.1: missing")
+    && (test -x /opt/st/stm32cubeprogrammer/bin/STM32CubeProgrammer && echo "Programmer GUI binary: OK" || echo "Programmer GUI binary: MISSING")
 
 WORKDIR /workspaces
 USER ${USERNAME}
