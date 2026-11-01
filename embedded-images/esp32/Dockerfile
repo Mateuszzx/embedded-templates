@@ -5,7 +5,7 @@
 # Prototyping:  uv venv && uv add pyserial matplotlib && uv run …
 # Never pip-install into the IDF virtualenv.
 
-ARG IDF_TAG=v5.3.2
+ARG IDF_TAG=latest
 FROM espressif/idf:${IDF_TAG}
 
 USER root

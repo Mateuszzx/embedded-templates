@@ -4,9 +4,9 @@
 # Zephyr: official zephyr-build (SDK for Zephyr 4.x) + uv + shared zsh/fzf UX
 # + flash tools: nrfutil/J-Link (Nordic), OpenOCD (STM32/generic), esptool (ESP).
 #
-# Docker tag v0.26.x → Zephyr 3.7 LTS; v0.29.x / main → current Zephyr 4.x
+# v0.29.x / latest → current Zephyr 4.x
 
-ARG ZEPHYR_BUILD_TAG=v0.29.4
+ARG ZEPHYR_BUILD_TAG=latest
 FROM ghcr.io/zephyrproject-rtos/zephyr-build:${ZEPHYR_BUILD_TAG}
 
 USER root

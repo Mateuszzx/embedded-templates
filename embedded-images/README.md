@@ -1,58 +1,52 @@
 # Image factory — canonical Dockerfiles → GHCR
 
-**Only** place that defines full toolchain images (STM32, ESP32, Pico, Zephyr, Yocto + **uv**).
+**Only** place that defines full toolchain images (STM32, ESP32, Zephyr + **uv**).
 
 Shared interactive shell UX lives in [`common/setup-shell.sh`](common/setup-shell.sh) (**zsh** + **zsh-fzf-history-search** Ctrl-R, autosuggestions, project prompt). Each stack Dockerfile copies it via BuildKit `--build-context common=…` (wired in the root Makefile).
 
-Templates `FROM ghcr.io/<you>/*-workspace:<tag>` and may add a thin overlay. They do not copy these Dockerfiles.
+Templates `FROM ghcr.io/mateuszzx/*-workspace:latest` and may add a thin overlay. They do not copy these Dockerfiles.
 
 Prefer the **repo root** Makefile:
 
 ```bash
 cp .env.example .env       # GITHUB_USER, IMAGE_VERSION
-make login
+make login                 # PAT, not your GitHub password — see the root README
 make stm32                 # also tags :latest
 make push-stm32
 ```
 
-## STM32 installers (`stm32/cubeclt_download/`)
+`make login` talks to `ghcr.io`. Create a classic token at [github.com/settings/tokens/new](https://github.com/settings/tokens/new) with **write:packages** and **read:packages**. If the org uses single sign-on, authorize the token for **mateuszzx**. Log in as your GitHub username in lowercase and paste the token at the password prompt. `denied: denied` means the password was not that token.
 
-Place (gitignored) before `make stm32`:
+## STM32
 
-| File | Provides |
-|------|----------|
-| `stm32cubeclt_*-Lin-Deb-x86_64.sh.zip` | CubeCLT (CLI Programmer, GDB server, GNU tools, …) |
-| `SetupSTM32CubeProgrammer_linux_64.zip` | Programmer **GUI** (silent install) |
-
-Without the zips, the image still builds (OpenOCD + apt `gcc-arm-none-eabi`).
-
-### GUI / X11
-
-Templates forward `DISPLAY` and mount `/tmp/.X11-unix`. On the host: `xhost +local:docker`.
+`stm32/Dockerfile` copies only `GNU-tools-for-STM32` out of [`uoohyo/stm32-cmake:1.21.0`](https://hub.docker.com/r/uoohyo/stm32-cmake/tags?name=1.21.0), then adds OpenOCD, stlink, uv, and the shared shell. CubeProgrammer and CubeMX are left behind in the upstream image. No installer zips.
 
 ## Manual `docker build`
 
+From `embedded-images/`:
+
 ```bash
-docker build -t ghcr.io/$GITHUB_USER/stm32-workspace:0.1.1 stm32
-# … same for esp32, pico, zephyr, yocto
+docker build \
+  --build-context common=common \
+  -t ghcr.io/$GITHUB_USER/stm32-workspace:0.1.0 \
+  stm32
+# same pattern for base, esp32, zephyr
 ```
 
-CI (`.github/workflows/build-images.yml`) can push on `main`.  
-STM32 full stack usually needs a self-hosted runner or cached ST installers (Actions won’t have the zips by default).
+CI (repo-root `.github/workflows/build-images.yml`) builds and can push on `main`. STM32 needs no ST credentials.
 
 ## Upstream bases
 
 | Stack | Base |
 |-------|------|
-| ESP32 | `espressif/idf` (pinned in Dockerfile) |
-| Zephyr | `ghcr.io/zephyrproject-rtos/zephyr-build:v0.29.4` (Zephyr 4.x); use `v0.26-branch` for 3.7 LTS |
-| Yocto | `crops/poky` |
-| STM32 / Pico | `ubuntu:24.04` + apt / ST installers |
+| STM32 | `uoohyo/stm32-cmake:1.21.0` (GNU tools only; tag pinned in the Dockerfile) |
+| ESP32 | `espressif/idf` (tag in the Dockerfile) |
+| Zephyr | `ghcr.io/zephyrproject-rtos/zephyr-build` (tag in the Dockerfile) |
 
 ## Versioning
 
 Bump `IMAGE_VERSION` in root `.env` when toolchains change, rebuild, push.  
-Templates default to **`:latest`**; pin with `STM32_IMAGE_TAG=…` when needed.
+Templates always `FROM ghcr.io/mateuszzx/<stack>-workspace:latest`.
 
 ## Disk / unused images
 

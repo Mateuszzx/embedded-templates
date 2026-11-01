@@ -1,5 +1,5 @@
 # Shared base for custom toolchain images (Pico and others).
-# Official ESP-IDF, Zephyr, and Yocto images do not use this base.
+# Official ESP-IDF and Zephyr images do not use this base.
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
