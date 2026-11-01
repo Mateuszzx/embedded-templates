@@ -47,6 +47,10 @@ jobs:
             context: embedded-images/zephyr
             image: zephyr-workspace
             cache-mode: min
+          - name: yocto
+            context: embedded-images/yocto
+            image: yocto-workspace
+            cache-mode: max
 
     steps:
       - name: Checkout

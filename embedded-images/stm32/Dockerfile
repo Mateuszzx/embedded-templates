@@ -1,31 +1,24 @@
-# Canonical STM32 toolchain image → GHCR
+# Canonical toolchain image — published to GHCR by this repo's CI.
+# Templates use a thin overlay Dockerfile FROM this image.
 #
-# Compiler comes from uoohyo/stm32-cmake (STM32CubeCLT GNU tools only).
-# CubeProgrammer and CubeMX are not copied into this image.
-# Overlay adds OpenOCD, stlink, uv, and the shared zsh UX.
+# STM32: uoohyo/stm32-cmake (CubeCLT: GNU tools, CubeProgrammer, CubeMX)
+# + OpenOCD, stlink, uv, and the shared zsh/fzf UX.
 
 ARG STM32_CMAKE_TAG=1.21.0
-FROM uoohyo/stm32-cmake:${STM32_CMAKE_TAG} AS cubeclt
+FROM uoohyo/stm32-cmake:${STM32_CMAKE_TAG}
 
-FROM ubuntu:24.04
+USER root
 
-ENV DEBIAN_FRONTEND=noninteractive \
-    LANG=C.UTF-8 \
-    UV_SYSTEM_PYTHON=0 \
+# Upstream entrypoint only prints a banner. Templates set their own.
+ENTRYPOINT []
+
+ENV UV_SYSTEM_PYTHON=0 \
     USERNAME=dev
 
-COPY --from=cubeclt /opt/st/stm32cubeclt/GNU-tools-for-STM32 /opt/st/stm32cubeclt/GNU-tools-for-STM32
-
-ENV PATH="/opt/st/stm32cubeclt/GNU-tools-for-STM32/bin:${PATH}"
-
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        build-essential \
-        ca-certificates \
-        cmake \
         curl \
         gdb-multiarch \
         git \
-        ninja-build \
         openocd \
         pkg-config \
         python3 \
@@ -71,7 +64,8 @@ RUN arm-none-eabi-gcc --version \
     && cmake --version \
     && ninja --version \
     && openocd --version \
-    && uv --version
+    && uv --version \
+    && STM32_Programmer_CLI --version
 
 WORKDIR /home/dev
 USER ${USERNAME}

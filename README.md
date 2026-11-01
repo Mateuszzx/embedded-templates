@@ -48,9 +48,9 @@ make stm32                    # builds :$IMAGE_VERSION and :latest locally
 make push-stm32               # publish both tags to GHCR
 ```
 
-Other stacks: `make esp32` / `make zephyr` / `make build-all` / `make push-all`.
+Other stacks: `make esp32` / `make pico` / `make zephyr` / `make yocto` / `make build-all` / `make push-all`.
 
-**STM32** copies only the GNU ARM toolchain out of `uoohyo/stm32-cmake:1.21.0`, then adds OpenOCD, stlink, uv, and `just`. CubeProgrammer and CubeMX are not in the image. No local ST installers.
+**STM32** builds on `uoohyo/stm32-cmake:1.21.0` (CubeCLT: GNU tools, CubeProgrammer, CubeMX), then adds OpenOCD, stlink, uv, and `just`. No local ST installers.
 
 Set a package to **Public** only if you want pulls without `docker login`.  
 Local factory builds (`make esp32`, etc.) are preferred by default — `make up` does **not** auto-pull (that can overwrite a fresh local image with a stale GHCR tag). Refresh explicitly with `PULL=1 make up` after a good `make push-*`.

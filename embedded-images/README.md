@@ -1,6 +1,6 @@
 # Image factory — canonical Dockerfiles → GHCR
 
-**Only** place that defines full toolchain images (STM32, ESP32, Zephyr + **uv**).
+**Only** place that defines full toolchain images (STM32, ESP32, Pico, Zephyr, Yocto + **uv**).
 
 Shared interactive shell UX lives in [`common/setup-shell.sh`](common/setup-shell.sh) (**zsh** + **zsh-fzf-history-search** Ctrl-R, autosuggestions, project prompt). Each stack Dockerfile copies it via BuildKit `--build-context common=…` (wired in the root Makefile).
 
@@ -19,7 +19,7 @@ make push-stm32
 
 ## STM32
 
-`stm32/Dockerfile` copies only `GNU-tools-for-STM32` out of [`uoohyo/stm32-cmake:1.21.0`](https://hub.docker.com/r/uoohyo/stm32-cmake/tags?name=1.21.0), then adds OpenOCD, stlink, uv, and the shared shell. CubeProgrammer and CubeMX are left behind in the upstream image. No installer zips.
+`stm32/Dockerfile` builds on [`uoohyo/stm32-cmake:1.21.0`](https://hub.docker.com/r/uoohyo/stm32-cmake/tags?name=1.21.0) (CubeCLT: GNU tools, CubeProgrammer, CubeMX), then adds OpenOCD, stlink, uv, and the shared shell. No installer zips.
 
 ## Manual `docker build`
 
@@ -30,7 +30,7 @@ docker build \
   --build-context common=common \
   -t ghcr.io/$GITHUB_USER/stm32-workspace:0.1.0 \
   stm32
-# same pattern for base, esp32, zephyr
+# same pattern for base, esp32, pico, zephyr, yocto
 ```
 
 CI (repo-root `.github/workflows/build-images.yml`) builds and can push on `main`. STM32 needs no ST credentials.
@@ -39,9 +39,11 @@ CI (repo-root `.github/workflows/build-images.yml`) builds and can push on `main
 
 | Stack | Base |
 |-------|------|
-| STM32 | `uoohyo/stm32-cmake:1.21.0` (GNU tools only; tag pinned in the Dockerfile) |
+| STM32 | `uoohyo/stm32-cmake` (tag in the Dockerfile) |
 | ESP32 | `espressif/idf` (tag in the Dockerfile) |
+| Pico | `ubuntu:24.04` + Pico SDK / picotool (version in the Dockerfile) |
 | Zephyr | `ghcr.io/zephyrproject-rtos/zephyr-build` (tag in the Dockerfile) |
+| Yocto | `crops/yocto:ubuntu-24.04-builder` (tag in the Dockerfile) |
 
 ## Versioning
 
