@@ -46,6 +46,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         btop \
         less \
         nano \
+        just \
     && rm -rf /var/lib/apt/lists/*
 
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
@@ -69,7 +70,8 @@ ARG USER_GID=1000
 
 ENV USERNAME=${USERNAME} \
     USER_UID=${USER_UID} \
-    USER_GID=${USER_GID}
+    USER_GID=${USER_GID} \
+    JUST_INSIDE_CONTAINER=true
 
 COPY --from=common setup-user.sh /opt/pico-install-scripts/setup-user.sh
 COPY --from=common setup-shell.sh /opt/pico-install-scripts/setup-shell.sh

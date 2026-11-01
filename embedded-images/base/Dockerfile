@@ -1,5 +1,5 @@
-# Shared base for custom toolchain images (STM32, Pico).
-# Official ESP-IDF / Zephyr / CROPS images do not use this base.
+# Shared base for custom toolchain images (Pico and others).
+# Official ESP-IDF, Zephyr, and Yocto images do not use this base.
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -32,6 +32,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         btop \
         less \
         nano \
+        just \
     && rm -rf /var/lib/apt/lists/*
 
 # Install uv (isolated prototyping Python; do not use for toolchain envs)
@@ -45,7 +46,8 @@ ARG USER_GID=1000
 
 ENV USERNAME=${USERNAME} \
     USER_UID=${USER_UID} \
-    USER_GID=${USER_GID}
+    USER_GID=${USER_GID} \
+    JUST_INSIDE_CONTAINER=true
 
 COPY --from=common setup-user.sh /opt/base-install-scripts/setup-user.sh
 COPY --from=common setup-shell.sh /opt/base-install-scripts/setup-shell.sh

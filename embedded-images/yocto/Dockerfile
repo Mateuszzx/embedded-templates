@@ -11,13 +11,14 @@ FROM crops/yocto:${CROPS_TAG}
 USER root
 
 ENV UV_SYSTEM_PYTHON=0 \
-    USERNAME=yoctouser
+    USERNAME=yoctouser \
+    JUST_INSIDE_CONTAINER=true
 
 RUN if command -v apt-get >/dev/null 2>&1; then \
         apt-get update && apt-get install -y --no-install-recommends \
             curl ca-certificates git sudo \
             zsh zsh-autosuggestions zsh-syntax-highlighting \
-            fzf ranger tio btop less nano \
+            fzf ranger tio btop less nano just \
             texinfo squashfs-tools \
         && rm -rf /var/lib/apt/lists/*; \
     fi

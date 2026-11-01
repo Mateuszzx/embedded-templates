@@ -20,7 +20,7 @@ ifneq (,$(wildcard .env))
   export
 endif
 
-GITHUB_USER   ?= YOUR_GITHUB_USER
+GITHUB_USER   ?= mateuszzx
 IMAGE_VERSION ?= 0.1.0
 REGISTRY      ?= ghcr.io
 

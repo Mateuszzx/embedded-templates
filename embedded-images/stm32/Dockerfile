@@ -1,49 +1,30 @@
 # Canonical STM32 toolchain image → GHCR
 #
-# Installers under cubeclt_download/ (local build; not committed):
-#   stm32cubeclt_*-Lin-Deb-x86_64.sh.zip
-#   SetupSTM32CubeProgrammer_linux_64.zip
-#
-# GUI: forward DISPLAY via template docker-compose.
+# Compiler comes from uoohyo/stm32-cmake (STM32CubeCLT GNU tools only).
+# CubeProgrammer and CubeMX are not copied into this image.
+# Overlay adds OpenOCD, stlink, uv, and the shared zsh UX.
+
+ARG STM32_CMAKE_TAG=1.21.0
+FROM uoohyo/stm32-cmake:${STM32_CMAKE_TAG} AS cubeclt
 
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
-    LANG=en_US.UTF-8 \
-    LC_ALL=en_US.UTF-8 \
+    LANG=C.UTF-8 \
     UV_SYSTEM_PYTHON=0 \
-    LICENSE_ALREADY_ACCEPTED=1 \
-    STM32CUBECLT_PATH=/opt/st/stm32cubeclt \
-    STM32CUBEPROG_PATH=/opt/st/stm32cubeprogrammer
+    USERNAME=dev
+
+COPY --from=cubeclt /opt/st/stm32cubeclt/GNU-tools-for-STM32 /opt/st/stm32cubeclt/GNU-tools-for-STM32
+
+ENV PATH="/opt/st/stm32cubeclt/GNU-tools-for-STM32/bin:${PATH}"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential \
         ca-certificates \
         cmake \
         curl \
-        dbus-x11 \
-        fonts-dejavu-core \
         gdb-multiarch \
         git \
-        libasound2t64 \
-        libfontconfig1 \
-        libfreetype6 \
-        libgbm1 \
-        libgl1 \
-        libglib2.0-0 \
-        libgtk-3-0 \
-        libncurses6 \
-        libnss3 \
-        libusb-1.0-0 \
-        libx11-6 \
-        libxext6 \
-        libxi6 \
-        libxkbcommon0 \
-        libxrandr2 \
-        libxrender1 \
-        libxtst6 \
-        libxml2 \
-        net-tools \
         ninja-build \
         openocd \
         pkg-config \
@@ -53,17 +34,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         stlink-tools \
         sudo \
         udev \
-        unzip \
         usbutils \
-        wget \
-        xauth \
-        x11-apps \
-        xz-utils \
-        zip \
-        gcc-arm-none-eabi \
-        binutils-arm-none-eabi \
-        libnewlib-arm-none-eabi \
-        # Interactive UX
         zsh \
         zsh-autosuggestions \
         zsh-syntax-highlighting \
@@ -73,8 +44,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         btop \
         less \
         nano \
-        locales \
-    && locale-gen en_US.UTF-8 \
+        just \
     && rm -rf /var/lib/apt/lists/*
 
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
@@ -82,41 +52,26 @@ RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
     && (mv /root/.local/bin/uvx /usr/local/bin/uvx || true) \
     && uv --version
 
-COPY install/ /opt/st-install-scripts/
-COPY --from=common setup-shell.sh /opt/st-install-scripts/setup-shell.sh
-RUN chmod +x /opt/st-install-scripts/*.sh \
-    && printf '%s\n' '#!/bin/sh' 'exit 0' > /usr/local/bin/net \
-    && chmod +x /usr/local/bin/net
-
-COPY cubeclt_download/ /tmp/st-installers/
-
-RUN /opt/st-install-scripts/install-cubeclt.sh
-RUN /opt/st-install-scripts/install-programmer.sh
-RUN /opt/st-install-scripts/link-tools.sh \
-    && rm -rf /tmp/st-installers
-
-ENV PATH="/opt/st/stm32cubeclt/GNU-tools-for-STM32/bin:/opt/st/stm32cubeclt/STM32CubeProgrammer/bin:/opt/st/stm32cubeclt/STLink-gdb-server/bin:/opt/st/stm32cubeprogrammer/bin:${PATH}"
-
 ARG USERNAME=dev
 ARG USER_UID=1000
 ARG USER_GID=1000
 
 ENV USERNAME=${USERNAME} \
     USER_UID=${USER_UID} \
-    USER_GID=${USER_GID}
+    USER_GID=${USER_GID} \
+    JUST_INSIDE_CONTAINER=true
 
-RUN /opt/st-install-scripts/setup-user.sh
-RUN WORKSPACE_LABEL=STM32 /opt/st-install-scripts/setup-shell.sh
+COPY --from=common setup-user.sh /opt/stm32-install-scripts/setup-user.sh
+COPY --from=common setup-shell.sh /opt/stm32-install-scripts/setup-shell.sh
+RUN chmod +x /opt/stm32-install-scripts/*.sh \
+    && /opt/stm32-install-scripts/setup-user.sh \
+    && WORKSPACE_LABEL=STM32 /opt/stm32-install-scripts/setup-shell.sh
 
-# Smoke checks as root (tools on PATH); switch user last
 RUN arm-none-eabi-gcc --version \
     && cmake --version \
+    && ninja --version \
     && openocd --version \
-    && uv --version \
-    && (command -v STM32_Programmer_CLI >/dev/null && STM32_Programmer_CLI --version || echo "STM32_Programmer_CLI: missing") \
-    && (command -v STM32CubeProgrammer >/dev/null && echo "STM32CubeProgrammer GUI: present" || echo "STM32CubeProgrammer GUI: missing") \
-    && (command -v ST-LINK_gdbserver >/dev/null && echo "ST-LINK_gdbserver: present" || echo "ST-LINK_gdbserver: missing") \
-    && (test -x /opt/st/stm32cubeprogrammer/bin/STM32CubeProgrammer && echo "Programmer GUI binary: OK" || echo "Programmer GUI binary: MISSING")
+    && uv --version
 
-WORKDIR /workspaces
+WORKDIR /home/dev
 USER ${USERNAME}

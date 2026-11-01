@@ -10,8 +10,8 @@ embedded-images/*/Dockerfile     ← canonical toolchains (+ uv)
         │
         │  make stm32 && make push-stm32
         ▼
-ghcr.io/<you>/stm32-workspace:0.1.1
-ghcr.io/<you>/stm32-workspace:latest
+ghcr.io/mateuszzx/stm32-workspace:0.1.1
+ghcr.io/mateuszzx/stm32-workspace:latest
         │
         │  FROM + optional apt overlay
         ▼
@@ -25,6 +25,20 @@ template-*/docker-compose.yml    ← pull :latest, build overlay, run
 | [`template-stm32/`](template-stm32/) … | Project templates (Dev Container / Compose / Makefile) |
 | Root [`Makefile`](Makefile) + [`.env`](.env.example) | Build / push / login |
 
+## Log in to GHCR
+
+Images are published to `ghcr.io/mateuszzx/` and start out private. `make up` and `just up` fail with **401 Unauthorized** until Docker has logged in. The password is a personal access token, not your GitHub password.
+
+1. Create a classic token: [github.com/settings/tokens/new](https://github.com/settings/tokens/new).
+2. Enable **read:packages**. Add **write:packages** only when you publish images with `make push-*`.
+3. Log in with your GitHub username in lowercase. Paste the token at the password prompt:
+
+```bash
+docker login ghcr.io -u mateuszzx
+```
+
+`denied: denied` means the password was not that token.
+
 ## Factory: build & push
 
 ```bash
@@ -36,11 +50,9 @@ make push-stm32               # publish both tags to GHCR
 
 Other stacks: `make esp32` / `make zephyr` / `make build-all` / `make push-all`.
 
-**STM32** needs ST installer archives under  
-`embedded-images/stm32/cubeclt_download/` (see that folder’s `.gitignore` / README).  
-Without them you still get OpenOCD + apt ARM GCC; with them you get CubeCLT, CubeProgrammer GUI, etc.
+**STM32** copies only the GNU ARM toolchain out of `uoohyo/stm32-cmake:1.21.0`, then adds OpenOCD, stlink, uv, and `just`. CubeProgrammer and CubeMX are not in the image. No local ST installers.
 
-Set GHCR package visibility to **Public** (easiest), or `make login` for private pulls.  
+Set a package to **Public** only if you want pulls without `docker login`.  
 Local factory builds (`make esp32`, etc.) are preferred by default — `make up` does **not** auto-pull (that can overwrite a fresh local image with a stale GHCR tag). Refresh explicitly with `PULL=1 make up` after a good `make push-*`.
 
 Overlay containers are tagged `<project>-overlay:local` so they never clobber `ghcr.io/.../…-workspace:latest`.
@@ -49,9 +61,10 @@ Overlay containers are tagged `<project>-overlay:local` so they never clobber `g
 
 ```bash
 cd template-stm32          # or a repo created from the GitHub template
-xhost +local:docker        # GUI apps (CubeProgrammer)
 make up                    # pull :latest, build thin overlay, start
+make build                 # compile inside the container
 make shell                 # zsh in /home/dev/<folder-name>
+# Windows: just up / just build / just shell
 # or: Dev Containers → Reopen in Container
 ```
 

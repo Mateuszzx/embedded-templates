@@ -17,7 +17,8 @@ ENV UV_SYSTEM_PYTHON=0 \
     USER_GID=1000 \
     ZEPHYR_SDK_INSTALL_DIR=/opt/toolchains/zephyr-sdk-1.0.1 \
     ZEPHYR_TOOLCHAIN_VARIANT=zephyr \
-    NRFUTIL_HOME=/opt/nordic/nrfutil
+    NRFUTIL_HOME=/opt/nordic/nrfutil \
+    JUST_INSIDE_CONTAINER=true
 
 # Prepend flash tools without dropping zephyr-build PATH
 ENV PATH=/opt/SEGGER/JLink:/opt/toolchains/zephyr-sdk-1.0.1/hosttools/sysroots/x86_64-pokysdk-linux/usr/bin:/usr/local/bin:${PATH}
@@ -39,8 +40,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         btop \
         less \
         nano \
-    && rm -rf /var/lib/apt/lists/* \
-    || true
+        just \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
     && mv /root/.local/bin/uv /usr/local/bin/uv \

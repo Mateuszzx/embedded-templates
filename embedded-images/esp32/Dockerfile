@@ -27,6 +27,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         btop \
         less \
         nano \
+        just \
     && rm -rf /var/lib/apt/lists/*
 
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
@@ -40,7 +41,8 @@ ARG USER_GID=1000
 
 ENV USERNAME=${USERNAME} \
     USER_UID=${USER_UID} \
-    USER_GID=${USER_GID}
+    USER_GID=${USER_GID} \
+    JUST_INSIDE_CONTAINER=true
 
 COPY install/zshrc-idf.inc /opt/esp-install-scripts/zshrc-idf.inc
 COPY --from=common setup-user.sh /opt/esp-install-scripts/setup-user.sh
