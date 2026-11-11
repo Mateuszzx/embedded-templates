@@ -21,6 +21,22 @@ make push-stm32
 
 `stm32/Dockerfile` builds on [`uoohyo/stm32-cmake:1.21.0`](https://hub.docker.com/r/uoohyo/stm32-cmake/tags?name=1.21.0) (CubeCLT: GNU tools, CubeProgrammer, CubeMX), then adds OpenOCD, stlink, uv, and the shared shell. No installer zips.
 
+## Zephyr (slim image)
+
+The official `zephyr-build` image is ~24 GB because it bundles every SDK toolchain (~14 GB), LLVM, i386 multilib, FVP/Renode simulators and CI Python packages. `zephyr/Dockerfile` instead builds on `ubuntu:24.04` with the SDK *minimal* tarball plus only the toolchains in `ZEPHYR_TOOLCHAINS` (default `arm-zephyr-eabi x86_64-zephyr-elf`), host tools (OpenOCD, QEMU, dtc), `west` and Zephyr's base Python requirements.
+
+Flash tools: **nrfutil** (+ `device`) and **J-Link** (Nordic), **STM32CubeProgrammer**, **OpenOCD**, **st-flash**, **pyocd** (STM32), **esptool** (ESP).
+
+Another architecture (e.g. RISC-V for nRF54L VPR or ESP32-C3):
+
+```bash
+docker build --build-context common=common \
+  --build-arg ZEPHYR_TOOLCHAINS="arm-zephyr-eabi riscv64-zephyr-elf" \
+  -t ghcr.io/$GITHUB_USER/zephyr-workspace:custom zephyr
+```
+
+USB probe access depends on **host** udev rules (the container only passes `/dev` through). See [`zephyr/udev/99-embedded-probes.rules`](zephyr/udev/99-embedded-probes.rules).
+
 ## Manual `docker build`
 
 From `embedded-images/`:
@@ -42,7 +58,7 @@ CI (repo-root `.github/workflows/build-images.yml`) builds and can push on `main
 | STM32 | `uoohyo/stm32-cmake` (tag in the Dockerfile) |
 | ESP32 | `espressif/idf` (tag in the Dockerfile) |
 | Pico | `ubuntu:24.04` + Pico SDK / picotool (version in the Dockerfile) |
-| Zephyr | `ghcr.io/zephyrproject-rtos/zephyr-build` (tag in the Dockerfile) |
+| Zephyr | `ubuntu:24.04` + Zephyr SDK minimal + selected toolchains (versions in the Dockerfile); STM32CubeProgrammer copied from `uoohyo/stm32-cmake` |
 | Yocto | `crops/yocto:ubuntu-24.04-builder` (tag in the Dockerfile) |
 
 ## Versioning

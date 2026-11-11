@@ -15,7 +15,7 @@ on:
 env:
   REGISTRY: ghcr.io
   # Keep in sync with IMAGE_VERSION in .env.example.
-  IMAGE_VERSION: "0.1.1"
+  IMAGE_VERSION: "0.1.2"
 
 jobs:
   build:
@@ -46,7 +46,7 @@ jobs:
           - name: zephyr
             context: embedded-images/zephyr
             image: zephyr-workspace
-            cache-mode: min
+            cache-mode: max
           - name: yocto
             context: embedded-images/yocto
             image: yocto-workspace
@@ -76,22 +76,6 @@ jobs:
             type=raw,value=${{ env.IMAGE_VERSION }}
             type=sha,prefix=,format=short
             type=raw,value=latest,enable={{is_default_branch}}
-
-      # zephyr-build is ~7 GB. ubuntu-latest is already full of Android/.NET/toolcache.
-      - name: Free disk space
-        if: matrix.name == 'zephyr'
-        run: |
-          sudo rm -rf \
-            /usr/share/dotnet \
-            /usr/local/lib/android \
-            /opt/ghc \
-            /opt/hostedtoolcache \
-            /usr/local/share/boost \
-            /usr/share/swift \
-            /usr/local/.ghcup
-          sudo apt-get clean
-          docker image prune --all --force
-          df -h
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3

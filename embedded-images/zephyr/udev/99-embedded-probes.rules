@@ -1,0 +1,26 @@
+# USB debug probes for STM32 / Nordic / generic Zephyr boards.
+#
+# Install on the HOST (the container only passes /dev through, it does not
+# create device permissions):
+#   sudo cp 99-embedded-probes.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+#   (re-plug the board; user must be in plugdev/dialout, or rely on "uaccess")
+
+# SEGGER J-Link (Nordic DKs with on-board J-Link, external J-Link probes)
+SUBSYSTEM=="usb", ATTRS{idVendor}=="1366", MODE="0666", TAG+="uaccess"
+KERNEL=="ttyACM[0-9]*", ATTRS{idVendor}=="1366", MODE="0666", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+# Nordic Semiconductor (nRF52840 dongle / DFU / nRF Connect bootloaders)
+SUBSYSTEM=="usb", ATTRS{idVendor}=="1915", MODE="0666", TAG+="uaccess"
+KERNEL=="ttyACM[0-9]*", ATTRS{idVendor}=="1915", MODE="0666", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+# STMicroelectronics ST-LINK V2 / V2-1 / V3 (Nucleo, Discovery) + DFU bootloader
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="3748", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="374[b-g]", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="375[0-9a-f]", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="df11", MODE="0666", TAG+="uaccess"
+KERNEL=="ttyACM[0-9]*", ATTRS{idVendor}=="0483", MODE="0666", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+# CMSIS-DAP / DAPLink (pyocd, OpenOCD)
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0d28", MODE="0666", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="2e8a", MODE="0666", TAG+="uaccess"
