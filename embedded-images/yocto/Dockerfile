@@ -1,5 +1,5 @@
 # Canonical toolchain image — published to GHCR by this repo's CI.
-# Templates use a thin overlay Dockerfile FROM this image.
+# Templates pull ghcr.io/<user>/yocto-workspace:latest. They do not build on top of this file.
 #
 # Yocto / BitBake (CROPS) + uv + shared zsh/fzf UX.
 # BitBake itself comes from bitbake-setup (Wrynose) — not baked into the image.

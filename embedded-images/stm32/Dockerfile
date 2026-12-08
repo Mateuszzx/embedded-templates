@@ -1,5 +1,5 @@
 # Canonical toolchain image — published to GHCR by this repo's CI.
-# Templates use a thin overlay Dockerfile FROM this image.
+# Templates pull ghcr.io/<user>/stm32-workspace:latest. They do not build on top of this file.
 #
 # STM32: uoohyo/stm32-cmake (CubeCLT: GNU tools, CubeProgrammer, CubeMX)
 # + OpenOCD, stlink, uv, and the shared zsh/fzf UX.

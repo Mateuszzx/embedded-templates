@@ -1,5 +1,5 @@
 # Canonical toolchain image — published to GHCR by this repo's CI.
-# Templates use a thin overlay Dockerfile FROM this image.
+# Templates pull ghcr.io/<user>/pico-workspace:latest. They do not build on top of this file.
 #
 # Pico SDK + picotool + uv + shared zsh/fzf UX (same shell packages as STM32).
 # Prototyping:  uv venv && uv add pyserial matplotlib && uv run …

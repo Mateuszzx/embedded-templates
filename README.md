@@ -1,7 +1,7 @@
 # Embedded Docker Templates (Polyrepo)
 
 Heavy toolchains live in **`embedded-images/`** and are published to **GHCR**.  
-Each **`template-*`** is a project skeleton that **pulls** that image (tag `latest` by default) and may add a thin overlay.
+Each **`template-*`** is a project skeleton that **pulls** that image (`:latest` on every start). Templates do not build a local image.
 
 ## Architecture
 
@@ -13,10 +13,9 @@ embedded-images/*/Dockerfile     ← canonical toolchains (+ uv)
 ghcr.io/mateuszzx/stm32-workspace:0.1.1
 ghcr.io/mateuszzx/stm32-workspace:latest
         │
-        │  FROM + optional apt overlay
+        │  pull :latest on every start
         ▼
-template-*/Dockerfile            ← thin overlay
-template-*/docker-compose.yml    ← pull :latest, build overlay, run
+template-*/docker-compose.yml    ← ghcr.io/mateuszzx/<stack>-workspace:latest
 ```
 
 | Path | Role |
@@ -53,32 +52,29 @@ Other stacks: `make esp32` / `make pico` / `make zephyr` / `make yocto` / `make 
 **STM32** builds on `uoohyo/stm32-cmake:1.21.0` (CubeCLT: GNU tools, CubeProgrammer, CubeMX), then adds OpenOCD, stlink, uv, and `just`. No local ST installers.
 
 Set a package to **Public** only if you want pulls without `docker login`.  
-Local factory builds (`make esp32`, etc.) are preferred by default — `make up` does **not** auto-pull (that can overwrite a fresh local image with a stale GHCR tag). Refresh explicitly with `PULL=1 make up` after a good `make push-*`.
-
-Overlay containers are tagged `<project>-overlay:local` so they never clobber `ghcr.io/.../…-workspace:latest`.
+Templates ignore a locally built tag of the same name. `make up` / `just up` always pull `ghcr.io/mateuszzx/<stack>-workspace:latest`. A factory build is what you publish with `make push-*`; it is not what a template runs.
 
 ## Template: day-to-day use
 
 ```bash
 cd template-stm32          # or a repo created from the GitHub template
-make up                    # pull :latest, build thin overlay, start
+make up                    # pull :latest, start
 make build                 # compile inside the container
 make shell                 # zsh in /home/dev/<folder-name>
 # Windows: just up / just build / just shell
 # or: Dev Containers → Reopen in Container
 ```
 
-Pin a version: `STM32_IMAGE_TAG=0.1.1 make up`.
+Pin a version: `STM32_IMAGE_TAG=0.1.1 make up` (Zephyr: `ZEPHYR_IMAGE_TAG`, and the same pattern for the other stacks).
+
+`make up` / `just up` always check the registry. When `:latest` has not changed, Docker reuses the layers already on disk.
 
 Project / container name = **directory name** that contains `docker-compose.yml`  
 (e.g. `template-stm32` → `template-stm32-env`). Paths: STM32/ESP32/Pico/Zephyr `/home/dev/<name>`; Yocto `/workdir/<name>`.
 
-## Rapid extras (without rebuilding the heavy image)
+## Extra packages
 
-1. Edit the template’s thin [`Dockerfile`](template-stm32/Dockerfile) (`RUN apt-get install …`).
-2. `make rebuild` or **Dev Containers: Rebuild Container**.
-
-Only the overlay layer rebuilds; the multi-GB base stays cached from GHCR.
+Templates run the published image as-is. Add a tool to the matching `embedded-images/<stack>/Dockerfile`, then `make push-*`.
 
 One-off inside a running container (lost on recreate):
 
@@ -105,16 +101,15 @@ Images include **uv**. Prefer `uv add` / `uv run` for host-side scripts — not 
 
 ## Disk cleanup
 
-Toolchains and overlays are multi‑GB. Prefer the **safest** step that frees what you need; avoid `docker system prune -a` unless you intend to drop all unused images (including factory bases).
+Toolchains are multi‑GB. Prefer the **safest** step that frees what you need; avoid `docker system prune -a` unless you intend to drop all unused images (including factory bases).
 
 ### What takes space
 
 | Kind | Example | Typical size |
 |------|---------|--------------|
 | Factory image | `ghcr.io/<you>/zephyr-workspace:latest` | multi‑GB |
-| Thin overlay | `template-zephyr-overlay:local` | small (MB) |
 | Named volumes | `…_cursor-server`, Yocto `…_yocto-downloads` / `…_yocto-sstate` | IDE / download caches |
-| West / Yocto trees | `template-zephyr/zephyr`, `modules/`, `bitbake-builds/*/build/tmp` | multi‑GB on disk (not Docker) |
+| West / Yocto trees | Zephyr volume `…_zephyr-ws` at `/home/dev/zephyr_ws`; Yocto `bitbake-builds/*/build/tmp` | multi‑GB |
 
 Check usage:
 
@@ -132,17 +127,17 @@ From a `template-*` directory:
 | Step | Command | Removes |
 |------|---------|---------|
 | 1 | `make down` | running container only |
-| 2 | `make wipe` | container + this project’s `*-overlay:local` |
+| 2 | `make wipe` | container for this project (GHCR image stays) |
 | 3 | `make wipe-volumes` | same as wipe **plus** IDE volumes for this compose project |
 | 4 | `make clean` | local build artifacts (`build/`, etc.) |
 
 Factory images (`ghcr.io/…/*-workspace`) stay until you remove them explicitly (next section).
 
-Zephyr west clones (outside Docker):
+Zephyr west checkout (Docker volume mounted at `/home/dev/zephyr_ws`):
 
 ```bash
-# inside template-zephyr/ — only if you no longer need that checkout
-rm -rf .west zephyr modules bootloader build
+cd template-zephyr
+just zephyr-clean    # drops the volume; IDE caches stay
 ```
 
 Yocto Wrynose checkout (outside Docker image):
@@ -179,7 +174,7 @@ If you removed the directory but left Docker objects:
 
 ```bash
 docker rm -f <project>-env 2>/dev/null || true
-docker rmi <project>-overlay:local 2>/dev/null || true
+docker rmi <project>-overlay:local 2>/dev/null || true   # leftover from older templates
 docker volume ls | grep <project>    # then: docker volume rm …
 make prune
 ```
@@ -187,5 +182,5 @@ make prune
 ## Per-template docs
 
 - [STM32](template-stm32/README.md) — CubeProgrammer, OpenOCD  
-- [ESP32](template-esp32/README.md) · [Pico](template-pico/README.md) · [Zephyr](template-zephyr/README.md) · [Yocto](template-yocto/README.md)  
+- [ESP32](template-esp32/README.md) · [Pico](template-pico/README.md) · [Zephyr](template-zephyr/README.md) (Workbench for Zephyr, Devicetree Manager, Zazu; west tree at `/home/dev/zephyr_ws`) · [Yocto](template-yocto/README.md)  
 - [Image factory](embedded-images/README.md)

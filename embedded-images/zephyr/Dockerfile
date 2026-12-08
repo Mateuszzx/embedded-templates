@@ -1,5 +1,5 @@
 # Canonical toolchain image — published to GHCR by this repo's CI.
-# Templates use a thin overlay Dockerfile FROM this image.
+# Templates pull ghcr.io/<user>/zephyr-workspace:latest. They do not build on top of this file.
 #
 # Slim Zephyr image (~3 GB instead of ~24 GB for ghcr.io/zephyrproject-rtos/zephyr-build).
 #
@@ -49,9 +49,13 @@ ENV PATH=/opt/python/venv/bin:/opt/SEGGER/JLink:/opt/st/stm32cubeclt/STM32CubePr
 
 USER root
 
-# Build prerequisites (Zephyr "Getting Started" list, minus multilib/SDL/Tk)
-# + USB/flash helpers (libglib/libgssapi: STM32CubeProgrammer CLI runtime) + interactive shell UX.
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Zephyr "Getting Started" packages, plus the Ubuntu set that
+# Workbench for Zephyr's Install Host Tools runs via sudo apt-get
+# (scripts/hosttools/install.sh): SDL2, hidapi, Python tk/setuptools/wheel,
+# and gcc/g++ multilib. i386 is required for the multilib packages.
+# libglib/libgssapi: STM32CubeProgrammer CLI runtime.
+RUN dpkg --add-architecture i386 \
+    && apt-get update && apt-get install -y --no-install-recommends \
         build-essential \
         ca-certificates \
         ccache \
@@ -60,19 +64,28 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         device-tree-compiler \
         dfu-util \
         file \
+        g++-multilib \
+        gcc-multilib \
         git \
         gperf \
         libglib2.0-0t64 \
         libgssapi-krb5-2 \
+        libhidapi-hidraw0 \
+        libhidapi-libusb0 \
         libmagic1 \
+        libsdl2-dev \
         libusb-1.0-0 \
+        lsb-release \
         ninja-build \
         openssh-client \
         pkg-config \
         python3 \
         python3-dev \
         python3-pip \
+        python3-setuptools \
+        python3-tk \
         python3-venv \
+        python3-wheel \
         stlink-tools \
         sudo \
         udev \

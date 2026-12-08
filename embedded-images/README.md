@@ -4,7 +4,7 @@
 
 Shared interactive shell UX lives in [`common/setup-shell.sh`](common/setup-shell.sh) (**zsh** + **zsh-fzf-history-search** Ctrl-R, autosuggestions, project prompt). Each stack Dockerfile copies it via BuildKit `--build-context common=…` (wired in the root Makefile).
 
-Templates `FROM ghcr.io/mateuszzx/*-workspace:latest` and may add a thin overlay. They do not copy these Dockerfiles.
+Templates pull `ghcr.io/mateuszzx/*-workspace:latest` and do not build a local image. They do not copy these Dockerfiles.
 
 Prefer the **repo root** Makefile:
 
@@ -23,9 +23,11 @@ make push-stm32
 
 ## Zephyr (slim image)
 
-The official `zephyr-build` image is ~24 GB because it bundles every SDK toolchain (~14 GB), LLVM, i386 multilib, FVP/Renode simulators and CI Python packages. `zephyr/Dockerfile` instead builds on `ubuntu:24.04` with the SDK *minimal* tarball plus only the toolchains in `ZEPHYR_TOOLCHAINS` (default `arm-zephyr-eabi x86_64-zephyr-elf`), host tools (OpenOCD, QEMU, dtc), `west` and Zephyr's base Python requirements.
+The official `zephyr-build` image is ~24 GB because it bundles every SDK toolchain (~14 GB), LLVM, FVP/Renode simulators and CI Python packages. `zephyr/Dockerfile` instead builds on `ubuntu:24.04` with the SDK *minimal* tarball plus only the toolchains in `ZEPHYR_TOOLCHAINS` (default `arm-zephyr-eabi x86_64-zephyr-elf`), host tools (OpenOCD, QEMU, dtc), `west` and Zephyr's base Python requirements.
 
 Flash tools: **nrfutil** (+ `device`) and **J-Link** (Nordic), **STM32CubeProgrammer**, **OpenOCD**, **st-flash**, **pyocd** (STM32), **esptool** (ESP).
+
+The [Zephyr template](../template-zephyr/README.md) uses this image with [Workbench for Zephyr](https://marketplace.visualstudio.com/items?itemName=Ac6.zephyr-workbench), [Devicetree Manager](https://marketplace.visualstudio.com/items?itemName=Ac6.devicetree-manager-for-zephyr), and [Zazu](https://marketplace.visualstudio.com/items?itemName=Ac6.zazu-simulator). The west tree is a volume at `/home/dev/zephyr_ws`. **Install Host Tools** still downloads portable CMake, Ninja, and Python into `~/.zinstaller`. The `apt` packages that step would install (SDL2, hidapi, Python tk/setuptools/wheel, gcc/g++ multilib) are already in the image, and user `dev` has passwordless sudo.
 
 Another architecture (e.g. RISC-V for nRF54L VPR or ESP32-C3):
 
@@ -64,7 +66,7 @@ CI (repo-root `.github/workflows/build-images.yml`) builds and can push on `main
 ## Versioning
 
 Bump `IMAGE_VERSION` in root `.env` when toolchains change, rebuild, push.  
-Templates always `FROM ghcr.io/mateuszzx/<stack>-workspace:latest`.
+Templates always pull `ghcr.io/mateuszzx/<stack>-workspace:latest`.
 
 ## Disk / unused images
 
