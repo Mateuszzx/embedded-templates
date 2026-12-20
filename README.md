@@ -26,17 +26,20 @@ template-*/docker-compose.yml    ← ghcr.io/mateuszzx/<stack>-workspace:latest
 
 ## Log in to GHCR
 
-Images are published to `ghcr.io/mateuszzx/` and start out private. `make up` and `just up` fail with **401 Unauthorized** until Docker has logged in. The password is a personal access token, not your GitHub password.
+Images are published publicly to `ghcr.io/mateuszzx/`, so `make up` / `just up` pull them without logging in.
+
+You only need `docker login` to **publish** images (`make push-*`), e.g. to your own fork's registry. The password is a personal access token, not your GitHub password.
 
 1. Create a classic token: [github.com/settings/tokens/new](https://github.com/settings/tokens/new).
-2. Enable **read:packages**. Add **write:packages** only when you publish images with `make push-*`.
+2. Enable **write:packages** and **read:packages**.
 3. Log in with your GitHub username in lowercase. Paste the token at the password prompt:
 
 ```bash
-docker login ghcr.io -u mateuszzx
+docker login ghcr.io -u <your-github-username>
 ```
 
-`denied: denied` means the password was not that token.
+`denied: denied` means the password was not that token.  
+A **401 Unauthorized** on `make up` means the package is private — set it to **Public** in the package settings on GitHub, or log in with a token that has **read:packages**.
 
 ## Factory: build & push
 
@@ -51,7 +54,7 @@ Other stacks: `make esp32` / `make pico` / `make zephyr` / `make yocto` / `make 
 
 **STM32** builds on `uoohyo/stm32-cmake:1.21.0` (CubeCLT: GNU tools, CubeProgrammer, CubeMX), then adds OpenOCD, stlink, uv, and `just`. No local ST installers.
 
-Set a package to **Public** only if you want pulls without `docker login`.  
+Newly pushed GHCR packages start out private; set each one to **Public** so templates can pull it without `docker login`.  
 Templates ignore a locally built tag of the same name. `make up` / `just up` always pull `ghcr.io/mateuszzx/<stack>-workspace:latest`. A factory build is what you publish with `make push-*`; it is not what a template runs.
 
 ## Template: day-to-day use
@@ -86,7 +89,7 @@ Toolchain upgrades: change **`embedded-images`**, bump `IMAGE_VERSION`, `make pu
 
 ## Students / “Use this template”
 
-1. Factory images are on GHCR (public or they can `docker login`).
+1. Factory images are public on GHCR, so no `docker login` is needed.
 2. Enable **Template repository** on each `template-*`.
 3. **Use this template** → `make up` / Reopen in Container.
 
@@ -114,7 +117,7 @@ Toolchains are multi‑GB. Prefer the **safest** step that frees what you need; 
 Check usage:
 
 ```bash
-make images-df          # from Project_Templates/
+make images-df          # from the repo root
 docker system df
 docker images
 docker volume ls
@@ -184,3 +187,7 @@ make prune
 - [STM32](template-stm32/README.md) — CubeProgrammer, OpenOCD  
 - [ESP32](template-esp32/README.md) · [Pico](template-pico/README.md) · [Zephyr](template-zephyr/README.md) (Workbench for Zephyr, Devicetree Manager, Zazu; west tree at `/home/dev/zephyr_ws`) · [Yocto](template-yocto/README.md)  
 - [Image factory](embedded-images/README.md)
+
+## License
+
+[MIT](LICENSE)

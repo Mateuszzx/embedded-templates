@@ -15,7 +15,7 @@ make stm32                 # also tags :latest
 make push-stm32
 ```
 
-`make login` talks to `ghcr.io`. Create a classic token at [github.com/settings/tokens/new](https://github.com/settings/tokens/new) with **write:packages** and **read:packages**. If the org uses single sign-on, authorize the token for **mateuszzx**. Log in as your GitHub username in lowercase and paste the token at the password prompt. `denied: denied` means the password was not that token.
+`make login` talks to `ghcr.io`. Create a classic token at [github.com/settings/tokens/new](https://github.com/settings/tokens/new) with **write:packages** and **read:packages**. If the org uses single sign-on, authorize the token for that org. Log in as your GitHub username in lowercase and paste the token at the password prompt. `denied: denied` means the password was not that token.
 
 ## STM32
 
